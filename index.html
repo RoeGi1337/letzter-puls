@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Letzter Puls</title>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+body{background:#120b07;color:#f3e6c8;overflow:hidden;touch-action:none;font:clamp(17px,1.15vw,34px)/1.5 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif}
+#canvas{display:block}
+#canvas:focus{outline:none}
+#laden{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0 20px 7vh;box-sizing:border-box;background:linear-gradient(#0008,#0000 35%,#0000 55%,#000c),url(laden.jpg) center/cover #120b07;transition:opacity .35s}
+#laden.zu{opacity:0;pointer-events:none}
+#titel{display:block;width:min(45vw,88vh);min-width:min(420px,88vw)}
+#unten{display:flex;flex-direction:column;align-items:center;gap:.7em;text-align:center}
+#herz{width:3em;animation:puls 1.1s ease-in-out infinite}
+#balken{position:relative;width:min(24em,86vw);height:1.75em;background:#2a170c;border:3px solid #8a5426;border-radius:.4em;outline:2px solid #1a0d06;box-shadow:0 3px 14px #000a;overflow:hidden}
+#balken i{position:absolute;inset:0;background:linear-gradient(#d8402c,#8a2418);transform:scaleX(0);transform-origin:0;transition:transform .3s}
+#was{position:absolute;inset:0;line-height:1.7em;color:#ffe9b8;text-shadow:0 1px 3px #000,0 0 2px #000}
+#tipp{min-height:1.5em;text-shadow:0 1px 4px #000,0 0 2px #000}
+#recht{position:fixed;right:12px;bottom:3px;z-index:11;font-size:13px;line-height:1.2;text-shadow:0 0 3px #000,0 0 3px #000}
+#recht a{margin-left:1em;color:#d8c9a4}
+#frage{box-sizing:border-box;width:min(43em,98vw);max-height:98vh;overflow:auto;padding:0 .8em;font-size:clamp(16px,min(1.15vw,2.05vh),34px);border:solid transparent;border-width:2.6em 2.4em;border-image:url(rolle.webp) 48 56 fill;background:none;color:#3a2212;text-align:center}
+@media (min-height:640px){#frage{margin-bottom:22.5vh;max-height:77.5vh}}
+#frage::backdrop{background:#0008}
+#frage h2{margin:0;outline:none;font-size:1.55em;line-height:1.2;color:#8c2216}
+#frage p{margin:.6em 0;text-wrap:balance}
+#frage div{display:flex;gap:.8em;margin:.9em 0 .7em}
+#frage button{flex:1 1 0;border:1em solid transparent;border-image:url(knopf.webp) 20 fill;padding:0;background:none;font:inherit;line-height:1.3;color:#ffe9b8;text-shadow:0 1px 3px #000;cursor:pointer}
+#frage button:hover{filter:brightness(1.25)}
+#frage button:focus-visible,#frage a:focus-visible{outline:3px solid #8c2216;outline-offset:2px}
+#frage a{color:inherit}
+#mausfang{position:fixed;left:0;right:0;bottom:18%;z-index:9;display:none;justify-content:center;pointer-events:none}
+#mausfang b{background:#000b;padding:8px 18px;font-weight:normal}
+@keyframes puls{0%,55%,100%{transform:scale(1)}12%{transform:scale(1.16)}24%{transform:scale(1.02)}34%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#herz{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="laden" role="progressbar" aria-label="Das Spiel wird geladen" aria-valuemin="0" aria-valuemax="100">
+	<img id="titel" src="schild.webp" alt="Letzter Puls. Fällt einer, fallen alle.">
+	<div id="unten"><svg id="herz" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 34C8 25 2 18 2 10.500C2 5 6 2 10.500 2C15 2 18.500 5 20 9C21.500 5 25 2 29.500 2C34 2 38 5 38 10.500C38 18 32 25 20 34Z" fill="#cf2a1e" stroke="#e9a83a" stroke-width="2"/><path d="M7.500 11C7.500 8.500 9 7 11.500 6.800" fill="none" stroke="#ffc9b8" stroke-width="2.500" stroke-linecap="round"/></svg><div id="balken"><i></i><div id="was"></div></div><div id="tipp"></div></div>
+</div>
+<nav id="recht"><a href="datenschutz.html" target="_blank" data-en="Privacy">Datenschutz</a> <a href="LIZENZEN.txt" target="_blank" rel="license noopener" data-en="Licences">Lizenzen</a></nav>
+<dialog id="frage" aria-labelledby="frage_titel">
+<form method="dialog">
+	<h2 id="frage_titel" tabindex="-1" autofocus data-en="May the game save?">Darf das Spiel speichern?</h2>
+	<p data-en="It would keep your name, your settings, your records and recordings of your runs in your browser. All of it stays on this computer, except that others get your name when you play together. No cookies, no ads, no tracking.">Es merkt sich dann in deinem Browser deinen Namen, deine Einstellungen, deine Rekorde und Aufzeichnungen deiner Läufe. Das alles bleibt auf diesem Computer, nur deinen Namen bekommen die anderen, wenn ihr zusammen spielt. Keine Cookies, keine Werbung, kein Tracking.</p>
+	<p data-en="Without saving you can play just the same, but your records are gone on your next visit and this question comes back. You can withdraw your permission at any time: one click under “Privacy” deletes everything.">Ohne Speichern spielst du genauso, nur sind deine Rekorde beim nächsten Besuch weg und diese Frage kommt wieder. Die Erlaubnis kannst du jederzeit zurücknehmen: Unter „Datenschutz“ löscht ein Klick alles.</p>
+	<div><button value="nein" data-en="Play without saving">Ohne Speichern spielen</button><button value="ja" data-en="Allow saving">Speichern erlauben</button></div>
+	<a href="datenschutz.html" target="_blank" data-en="Privacy">Datenschutz</a>
+</form>
+</dialog>
+<div id="mausfang"><b>Klick ins Bild, um dich umzusehen</b></div>
+<script>
+// === Shader nebenher übersetzen ===
+// Godot fragt nach jedem Shader sofort nach dem Ergebnis, und so lange steht das Bild. Unter Windows sind das je Farbe einer
+// Fläche 0,1 bis 0,8 s, zusammen fast eine halbe Minute. Hier hört Godot gleich „fertig“, übersetzt wird auf allen Kernen,
+// und bis dahin zeichnet dieselbe Fläche mit dem Shader für ein anderes Licht, wenn es den schon gibt, sonst gar nicht.
+// Himmel und Oberfläche sind klein und warten wie gewohnt.
+const nebenher = (() => {
+	const P = WebGL2RenderingContext.prototype, FERTIG = 0x91B1; // COMPLETION_STATUS_KHR
+	const texte = new WeakMap(), offen = new Map(), leer = new WeakMap();
+	const zahl = {gesamt: 0, fertig: 0, fehlt: 0}; // fehlt: so oft wurde eine Fläche ausgelassen
+	const fertige = new Map(), weg = new WeakSet(), orte = new WeakMap(); // je Fläche ihre fertigen Programme, gelöschte, Eingänge je Programm
+	const KERNE = navigator.hardwareConcurrency || 4;
+	let stumm = null, statt = null; // unfertiges Programm, das Godot gerade benutzt, und seine Vertretung
+	const um = (name, neu) => { P[name] = neu(P[name]); };
+	const unfertig = p => offen.get(p) || leer.get(p);
+	const gross = (gl, s) => texte.get(s)?.length > 30000 && gl.getExtension('KHR_parallel_shader_compile'); // ohne sie alles wie gewohnt
+
+	const uebersetzen = P.compileShader;
+	um('shaderSource', alt => function (s, q) {
+		if (/#define BASE_PASS\b/.test(q) && !/#define DISABLE_LIGHTMAP\b/.test(q)) { texte.set(s, ''); return; } // legt Godot zu jedem Material an und zeichnet sie ohne Lightmaps nie
+		if (q.includes('collider_count')) // Teilchen: Hindernisse gibt es im Spiel keine, und der Wirbel kostete 20 s je Stück
+			q = q.replace(/i < (attractor|collider)_count/g, 'i < 0u').replace(/(vec3 m_curl_3d\(vec4 m_p, float m_c\)\s*)\{[\s\S]*?\n(?=float |vec|void |struct )/,
+				'$1{ vec3 a = m_p.xyz * 1.7 + m_p.w; return normalize(vec3(sin(a.z) + cos(a.y), sin(a.x) + cos(a.z), sin(a.y) + cos(a.x)) + 0.001); }\n');
+		texte.set(s, q);
+		alt.call(this, s, q);
+	});
+	um('compileShader', alt => function (s) { if (!gross(this, s) && texte.get(s) !== '') alt.call(this, s); });
+	um('getShaderParameter', alt => function (s, was) { return was === this.COMPILE_STATUS || alt.call(this, s, was); }); // ein Fehler fällt beim Verbinden auf
+	um('linkProgram', alt => function (p) {
+		const teile = this.getAttachedShaders(p), q = teile.map(s => texte.get(s)), nie = q.includes(''), warten = teile.filter(s => gross(this, s));
+		teile.forEach(s => texte.delete(s));
+		if (!nie && !warten.length) return alt.call(this, p);
+		// Alle Eingänge aus dem Text, auch solche, die am Ende niemand braucht: Die laufen später ins Leere
+		const namen = new Map();
+		for (const t of q)
+			for (const m of t.matchAll(/^[ \t]*uniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+(?:\[(\w+)\])?\s+(\w+)(?:\[(\w+)\])?\s*;/gm)) {
+				const n = m[1] || m[3];
+				namen.set(m[2], n ? parseInt(n) || parseInt(t.match(new RegExp('#define ' + n + ' (\\d+)'))[1]) : 1);
+			}
+		// Nie mehr auf einmal, als der Prozessor schafft: Himmel und Oberfläche müssten sich sonst hinten anstellen
+		const los = () => { for (const s of warten) uebersetzen.call(this, s); alt.call(this, p); };
+		const schalter = q[0].match(/^#define \w+/gm) || [], art = schalter.includes('#define BASE_PASS') && schalter.includes('#define USE_INSTANCING') + q.join('').replace(/^#define .*\n/gm, '');
+		(nie ? leer : offen).set(p, {gl: this, los, schalter, art, namen: [...namen], bloecke: [], bindung: new Map(), werte: new Map()});
+		if (!nie) zahl.gesamt++;
+	});
+	um('getProgramParameter', alt => function (p, was) {
+		const e = unfertig(p);
+		if (e && was === this.LINK_STATUS) return true;
+		if (e && was === this.ACTIVE_UNIFORMS) return e.namen.length;
+		return alt.call(this, p, was);
+	});
+	um('getActiveUniform', alt => function (p, i) { const e = unfertig(p); return e ? {name: e.namen[i][0], size: e.namen[i][1], type: 0} : alt.call(this, p, i); });
+	um('getUniformLocation', alt => function (p, name) {
+		if (unfertig(p)) return {name};
+		if (!orte.has(p)) orte.set(p, new Map());
+		const m = orte.get(p);
+		if (!m.has(name)) m.set(name, alt.call(this, p, name)); // je Name nur ein Eingang, sonst wüsste steht() nicht, was drinsteht
+		return m.get(name);
+	});
+	um('getUniformBlockIndex', alt => function (p, name) { const e = unfertig(p); return e ? e.bloecke.push(name) - 1 : alt.call(this, p, name); });
+	um('uniformBlockBinding', alt => function (p, i, platz) { const e = unfertig(p); if (e) e.bindung.set(e.bloecke[i], platz); else alt.call(this, p, i, platz); });
+	// Dieselbe Fläche mit möglichst ähnlichem Licht
+	const lebend = art => (fertige.get(art) || []).filter(f => !weg.has(f.p));
+	const gleich = (a, b) => a.schalter.filter(x => b.schalter.includes(x)).length;
+	const vertretung = e => lebend(e.art).sort((a, b) => gleich(b, e) - gleich(a, e))[0]?.p;
+	um('useProgram', alt => function (p) {
+		stumm = unfertig(p) || null;
+		if (stumm && (!stumm.statt || weg.has(stumm.statt))) stumm.statt = vertretung(stumm);
+		statt = stumm?.statt;
+		if (!stumm || statt) alt.call(this, statt || p);
+	});
+	um('deleteProgram', alt => function (p) { if (offen.delete(p)) zahl.gesamt--; if (p) weg.add(p); alt.call(this, p); });
+	for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'beginTransformFeedback', 'endTransformFeedback'])
+		um(name, alt => function (a, b, c, d, e) { if (!stumm || statt) alt.call(this, a, b, c, d, e); else if (stumm.art) zahl.fehlt++; });
+	// Was Godot inzwischen einstellt, wird nachgeholt, sobald das Programm da ist
+	const merken = (f, ort, a) => {
+		if (!ort) return;
+		const i = a.findIndex(ArrayBuffer.isView);
+		if (i >= 0) { a[i] = a[i].slice(a[i + 1] || 0, a[i + 2] ? a[i + 1] + a[i + 2] : undefined); a.length = i + 1; }
+		stumm.werte.set(f + ort.name, [f, ort.name, a]);
+	};
+	// Zwei Drittel der Werte und Texturen schickt Godot, obwohl sie schon drinstehen. Hier und auf der Grafikseite kostet jeder Aufruf
+	const steht = (ort, neu, ab, n) => {
+		if (typeof neu === 'number') return ort.wert === neu || (ort.wert = neu, false);
+		n ||= neu.length - ab;
+		if (ort.wert?.length !== n) { ort.wert = n > 16 ? null : new Float64Array(n).fill(NaN); if (n > 16) return false; }
+		let i = 0;
+		while (i < n && ort.wert[i] === neu[ab + i]) i++;
+		if (i === n) return true;
+		for (; i < n; i++) ort.wert[i] = neu[ab + i];
+		return false;
+	};
+	for (const name of Object.getOwnPropertyNames(P).filter(n => /^uniform(\d|Matrix)/.test(n))) {
+		const matrix = name.startsWith('uniformMatrix'), einzeln = /[2-4](f|ui?|i)$/.test(name);
+		um(name, alt => function (ort, a, b, c, d) {
+			if (stumm) merken(name, ort, [a, b, c, d]);
+			if (!ort || (stumm && !statt)) return;
+			if (statt) ort = this.getUniformLocation(statt, ort.name);
+			if (!ort) return;
+			if (einzeln) ort.wert = null;
+			else if (matrix ? steht(ort, b, c || 0, d) : steht(ort, a, b || 0, c)) return;
+			alt.call(this, ort, a, b, c, d);
+		});
+	}
+	let einheit = 0;
+	const textur = [];
+	um('activeTexture', alt => function (e) { if (e !== einheit) alt.call(this, einheit = e); });
+	um('bindTexture', alt => function (art, t) {
+		const m = textur[einheit] ??= new Map();
+		if (m.get(art) !== t) { m.set(art, t); alt.call(this, art, t); }
+	});
+	um('deleteTexture', alt => function (t) { textur.length = 0; alt.call(this, t); });
+	// Am Ende jedes Bildes fragt Godots Hülle, ob der Zuschnitt an ist, und stand dafür still, bis alles gezeichnet war: ein Drittel der Zeit
+	let schnitt = false;
+	um('enable', alt => function (was) { if (was === this.SCISSOR_TEST) schnitt = true; alt.call(this, was); });
+	um('disable', alt => function (was) { if (was === this.SCISSOR_TEST) schnitt = false; alt.call(this, was); });
+	um('getParameter', alt => function (was) { return was === this.SCISSOR_TEST ? schnitt : alt.call(this, was); });
+
+	// Wie lange rechnet der Prozessor je Bild? Fragt der Regler in webstart.gd
+	const raf = window.requestAnimationFrame, wartend = new Map();
+	let gerechnet = 0, nummer = 0;
+	const dran = (n, t) => { const f = wartend.get(n), a = performance.now(); if (wartend.delete(n)) f(t); gerechnet += performance.now() - a; };
+	window.requestAnimationFrame = f => { const n = ++nummer; wartend.set(n, f); raf.call(window, t => dran(n, t)); return n; };
+	window.rechenzeit_holen = () => { const g = gerechnet; gerechnet = 0; return g; };
+	// Im Hintergrund bekommt ein Tab keine Bilder mehr. Spielt er mit anderen zusammen, taktet dann ein Nebenfaden weiter: Beim Host stünde sonst für alle das Spiel still
+	const takt = new Worker(URL.createObjectURL(new Blob(['onmessage = () => setTimeout(postMessage, 25, 0)'])));
+	const weiter = () => { if (document.hidden && window.zusammen) takt.postMessage(0); };
+	takt.onmessage = () => { if (!document.hidden) return; for (const n of [...wartend.keys()]) dran(n, performance.now()); gerechnet = -1e9; weiter(); };
+	document.addEventListener('visibilitychange', weiter);
+
+	const einsetzen = (p, e) => {
+		const gl = e.gl, vorher = gl.getParameter(gl.CURRENT_PROGRAM), dran = stumm, dranStatt = statt;
+		offen.delete(p);
+		zahl.fertig++;
+		if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+			console.error('Shader kaputt: ' + gl.getProgramInfoLog(p) + gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n'));
+			return;
+		}
+		if (e.art) fertige.set(e.art, [...lebend(e.art), {p, schalter: e.schalter}]);
+		gl.useProgram(p);
+		for (const [name, platz] of e.bindung) {
+			const i = gl.getUniformBlockIndex(p, name);
+			if (i !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, i, platz);
+		}
+		const orte = p.uniformLocsById || {}; // Tabelle von Emscripten: darin stehen noch die Platzhalter
+		for (const i in orte)
+			if (orte[i] && orte[i].name) orte[i] = gl.getUniformLocation(p, orte[i].name);
+		for (const [f, name, a] of e.werte.values()) {
+			const ort = gl.getUniformLocation(p, name);
+			if (ort) gl[f](ort, ...a);
+		}
+		gl.useProgram(dran === e ? p : vorher);
+		if (dran !== e) { stumm = dran; statt = dranStatt; }
+	};
+	const sehen = () => { // zwischen zwei Bildern, höchstens 8 ms lang
+		const a = performance.now();
+		let n = 0;
+		for (const [p, e] of offen) {
+			if (e.los) { e.los(); e.los = null; }
+			else if (e.gl.getProgramParameter(p, FERTIG)) { einsetzen(p, e); n--; }
+			if (++n >= (laeuft ? KERNE : Math.max(1, KERNE >> 2)) || performance.now() - a > 8) break; // im Spiel bleiben die meisten Kerne frei
+		}
+		requestAnimationFrame(sehen);
+	};
+	requestAnimationFrame(sehen);
+	return {zahl, offen: () => offen.size};
+})();
+
+// === Kurzer Weg von der Eingabe zum Bild ===
+{
+	// desynchronized: Das Bild geht direkt an Windows statt erst durch die Bildmischung des Browsers. Flackert das auf einem Rechner, hilft ?ruhig
+	const holen = HTMLCanvasElement.prototype.getContext, direkt = !new URLSearchParams(location.search).has('ruhig');
+	HTMLCanvasElement.prototype.getContext = function (art, o) { return holen.call(this, art, art === 'webgl2' ? {...o, desynchronized: direkt, powerPreference: 'high-performance'} : o); }; // Laptops mit zwei Grafikchips nehmen sonst den sparsamen
+	// Godot stellt jedes Bild alle Lautstärken neu, auch die unveränderten
+	const regler = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value');
+	Object.defineProperty(AudioParam.prototype, 'value', {...regler, set(x) { if (this.steht !== x) regler.set.call(this, this.steht = x); }});
+}
+
+const $ = id => document.getElementById(id);
+if (!navigator.language.startsWith('de')) for (const e of document.querySelectorAll('[data-en]')) { e.textContent = e.dataset.en; e.lang = 'en'; }
+
+// === Ladebildschirm ===
+const lade = $('laden'), balken = document.querySelector('#balken i');
+const TIPPS = ['Keine Speicherpunkte. Wer fällt, fällt.', 'Üben kannst du draußen vor der runden Tür.', 'Wer sofort wieder abspringt, wird schneller.', 'Das Seil zieht nur, solange du die Taste hältst.', 'Kurz antippen springt kurz, halten springt hoch.'];
+let laeuft = false, grund = 0, stand = 0, weg = 0, abGesamt = 0, abFertig = 0, seit = 0;
+const tipp = text => { $('tipp').textContent = text; };
+const schieb = (x, sekunden) => { balken.style.transition = `transform ${sekunden}s ease-out`; balken.style.transform = `scaleX(${x})`; };
+const sag = text => { if (text !== $('was').textContent) $('was').textContent = text; };
+const zeig = (anteil, text) => {
+	stand = Math.max(stand, Math.min(anteil, 1));
+	schieb(stand, .3);
+	sag(`${text} ${Math.floor(stand * 100)} %`);
+	lade.setAttribute('aria-valuenow', Math.floor(stand * 100));
+};
+// ab: so viel vom Balken ist schon voll. Zuerst baut Godot die Szene, und so lange läuft hier kein JavaScript. Dieses Viertel
+// schiebt der Browser deshalb nach Zeit weiter, das kann er auch dann. Alles danach ist gezählt
+window.laden = (ab = 0) => {
+	grund = ab + (1 - ab) * .25; stand = ab; weg = 0; seit = performance.now(); abGesamt = nebenher.zahl.gesamt; abFertig = nebenher.zahl.fertig;
+	schieb(ab, 0); balken.getBoundingClientRect(); schieb(grund, 4);
+	sag('Die Welt wird gebaut');
+	tipp(TIPPS[Math.floor(Math.random() * TIPPS.length)]);
+	lade.classList.remove('zu');
+	laeuft = true;
+};
+// Vom Rundflug (rundflug.gd): So weit ist er, 0 bis 1. Zurück kommt, wie viele Shader noch in Arbeit sind
+window.laden_weg = x => { weg = x; return nebenher.offen(); };
+window.laden_zu = () => { zeig(1, 'Los geht es'); laeuft = false; lade.classList.add('zu'); $('canvas').focus(); };
+(function malen() {
+	if (laeuft && weg) {
+		const n = nebenher.zahl.gesamt - abGesamt;
+		zeig(grund + (1 - grund) * weg * (.3 + .7 * (n ? (nebenher.zahl.fertig - abFertig) / n : 1)), 'Die Grafik wird vorbereitet');
+		if (seit && performance.now() - seit > 9000) { seit = 0; tipp('So lange dauert es nur beim ersten Mal.'); }
+	}
+	requestAnimationFrame(malen);
+})();
+// Wer beim Laden schon drückt, soll danach nicht in der Pause landen. Losgelassen wird immer gemeldet, sonst klemmt die Taste
+for (const t of ['keydown', 'mousedown', 'wheel']) addEventListener(t, e => { if (laeuft) e.stopImmediatePropagation(); }, true);
+
+// === Maus ===
+// Der Browser fängt sie nur nach einem Klick und gibt sie bei Esc selbst frei, ohne dem Spiel die Taste zu melden
+let soll = false, war = false;
+const zeigen = () => { $('mausfang').style.display = soll && !document.pointerLockElement ? 'flex' : 'none'; $('recht').hidden = soll; };
+window.maus_soll = an => { soll = an; setTimeout(zeigen, 300); };
+addEventListener('mousedown', () => { if (soll && !document.pointerLockElement) $('canvas').requestPointerLock(); }, true);
+// Immer rohe Mausdaten, auch wenn Godot fragt. Sonst setzt der Browser den Zeiger ständig in die Fenstermitte zurück, und bei 125 %
+// Skalierung kommt das manchmal als Bewegung an: Die Sicht springt. Rohe Schritte sind schon Bildpunkte, Godot rechnet sie noch einmal um
+let roh = false;
+const wahl = {get unadjustedMovement() { return roh = true; }}; // ausgelesen wird das nur von Browsern, die es können
+const fangen = Element.prototype.requestPointerLock;
+Element.prototype.requestPointerLock = function () {
+	return fangen.call(this, wahl)?.catch(e => { if (e.name === 'NotSupportedError') { roh = false; return fangen.call(this); } });
+};
+addEventListener('pointermove', e => {
+	if (roh && document.pointerLockElement) for (const a of ['movementX', 'movementY']) Object.defineProperty(e, a, {value: e[a] / devicePixelRatio});
+}, true);
+document.addEventListener('pointerlockchange', () => {
+	const da = !!document.pointerLockElement;
+	if (war && !da && soll) for (const t of ['keydown', 'keyup']) $('canvas').dispatchEvent(new KeyboardEvent(t, {code: 'Escape', key: 'Escape', bubbles: true}));
+	war = da;
+	zeigen();
+});
+</script>
+<script src="index.js"></script>
+<script>
+// Online geht es nur mit Einladungslink: sperren.js verschlüsselt das Spiel und trägt hier ein, woran der richtige Schlüssel zu erkennen ist. Leer heißt offen
+const schloss = '245,189,101,213,186,225,230,249';
+(async () => {
+	const einstellung = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31425752,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	einstellung.args = ['--', ...new URLSearchParams(location.search).getAll('arg')];
+	const fehler = (e, was = 'Das Spiel startet hier nicht') => { laeuft = false; schieb(0, 0); console.error(e); sag(was); tipp(String(e.message || e).slice(0, 70)); };
+	laden();
+	if (Engine.getMissingFeatures({threads: false}).length) fehler('Dein Browser kann kein WebGL 2. Nimm Chrome, Edge oder Firefox.');
+	else if (matchMedia('(hover: none) and (pointer: coarse)').matches) fehler('Du brauchst Maus und Tastatur.', 'Nur am Computer spielbar'); // sonst lüde ein Handy 30 MB umsonst
+	else {
+		const pruefsumme = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+		const wort = (location.hash.match(/[0-9a-f]{24}/) || [''])[0];
+		const schluessel = schloss && await pruefsumme(new TextEncoder().encode(wort));
+		onhashchange = () => location.reload(); // einen Link in denselben Tab eingefügt: Von allein lädt der Browser dann nicht neu
+		if (schloss && String((await pruefsumme(schluessel)).slice(0, 8)) !== schloss) return fehler('Öffne den Link, den du bekommen hast.', 'Nur mit Einladung');
+		window.einladung = schloss && location.origin + location.pathname + '#' + wort; // daraus macht lobbydienst.gd den Link in eine Runde. Ohne Schloss läuft die Seite nur auf diesem PC
+		// Speichern nur mit Erlaubnis (§ 25 TDDDG), sonst bleibt alles im Arbeitsspeicher. Geladen wird schon, während die Frage offen ist:
+		// Welche Ordner er behalten soll, liest der Motor erst, wenn Godot() fertig ist
+		const frage = $('frage'), bauen = Godot, behalten = einstellung.persistentPaths = [];
+		let ja = false;
+		try { ja = localStorage.speichern === 'ja'; } catch {} // manche Browser verbieten schon das Nachsehen
+		const wahl = ja || new Promise(weiter => {
+			frage.onclose = () => { // auch mit Esc, das heißt Nein
+				ja = frage.returnValue === 'ja';
+				if (ja) try { localStorage.speichern = 'ja'; } catch {}
+				weiter();
+			};
+			frage.showModal();
+		});
+		Godot = async k => {
+			const motor = await bauen(k), {copyToFS, callMain} = motor;
+			let spiel;
+			if (schloss) {
+				motor.copyToFS = (pfad, daten) => { spiel = [pfad, daten]; };
+				motor.callMain = async a => {
+					try {
+						const s = await crypto.subtle.importKey('raw', schluessel, 'AES-GCM', false, ['decrypt']), [pfad, daten] = spiel;
+						const auf = d => crypto.subtle.decrypt({name: 'AES-GCM', iv: new Uint8Array(d, 0, 12)}, s, new Uint8Array(d, 12));
+						// Nach dem Hochladen einer neuen Fassung kommt bis zu 10 Minuten noch die alte Datei, vom Browser oder von GitHub. Unter neuer Adresse kommt die richtige
+						copyToFS(pfad, await auf(daten).catch(async () => auf(await (await fetch(pfad + '?' + Date.now())).arrayBuffer())));
+						callMain(a);
+					} catch (e) { fehler(e.name === 'OperationError' ? 'Drück Strg + F5, damit alles frisch lädt.' : e); }
+				};
+			}
+			await wahl;
+			if (ja) behalten.push('/userfs');
+			return motor;
+		};
+		addEventListener('storage', e => { if (e.key === 'speichern' && !e.newValue) location.reload(); }); // auf der Datenschutzseite gelöscht: sofort aufhören
+		new Engine(einstellung).startGame({onProgress: (da, alles) => zeig(alles ? da / alles * .4 : 0, 'Das Spiel wird geladen')}).catch(fehler);
+	}
+})();
+</script>
+</body>
+</html>
+
